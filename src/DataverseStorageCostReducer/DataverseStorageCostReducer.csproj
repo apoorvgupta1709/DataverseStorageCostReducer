@@ -14,7 +14,7 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>DataverseStorageCostReducer</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <Title>Dataverse Storage &amp; Cost Reducer</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>
@@ -22,9 +22,10 @@
     <PackageProjectUrl>https://github.com/apoorvgupta1709/DataverseStorageCostReducer</PackageProjectUrl>
     <RepositoryUrl>https://github.com/apoorvgupta1709/DataverseStorageCostReducer</RepositoryUrl>
     <PackageTags>XrmToolBox;XrmToolBoxPlugin;Dataverse;Dynamics365;PowerPlatform;Storage;Cost;Audit;Purge</PackageTags>
-    <PackageReleaseNotes>Initial public release of Dataverse Storage &amp; Cost Reducer for XrmToolBox.</PackageReleaseNotes>
+    <PackageReleaseNotes>Release v1.0.2: Define required IconUrl and optimized logo metadata for XrmToolBox Tool Library compliance.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
+    <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/DataverseStorageCostReducer/main/icon.png</PackageIconUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 
     <!-- Place output inside lib\net48\Plugins for XrmToolBox Tool Library -->
