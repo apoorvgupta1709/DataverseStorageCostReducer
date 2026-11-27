@@ -14,15 +14,15 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>DataverseStorageCostReducer</PackageId>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <Title>Dataverse Storage &amp; Cost Reducer</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>
-    <Description>Cut Microsoft Dataverse storage costs by 20% to 60%. Audit storage bloat, Pareto 80/20 cost drivers, attachments, audit partitions, and system jobs.</Description>
+    <Description>Cut Microsoft Dataverse storage costs by 20% to 60%. Audit storage bloat, Pareto 80/20 cost drivers, Table &amp; Column Audit Policies, 1-Click Recurring Bulk Delete Schedulers, POA Share Bloat, Azure Blob Offloading, and Plugin Trace Log cleanup in a modern Light Theme UI.</Description>
     <PackageProjectUrl>https://github.com/apoorvgupta1709/DataverseStorageCostReducer</PackageProjectUrl>
     <RepositoryUrl>https://github.com/apoorvgupta1709/DataverseStorageCostReducer</RepositoryUrl>
-    <PackageTags>XrmToolBox;XrmToolBoxPlugin;Dataverse;Dynamics365;PowerPlatform;Storage;Cost;Audit;Purge</PackageTags>
-    <PackageReleaseNotes>Release v1.0.2: Define required IconUrl and optimized logo metadata for XrmToolBox Tool Library compliance.</PackageReleaseNotes>
+    <PackageTags>XrmToolBox;XrmToolBoxPlugin;Dataverse;Dynamics365;PowerPlatform;Storage;Cost;Audit;Purge;BulkDelete;AzureBlob;POAShare;PluginTrace;StorageOptimizer</PackageTags>
+    <PackageReleaseNotes>Release v1.1.0: Modern Light Theme UI redesign, Table &amp; Column Audit Policy Optimizer, Native Recurring Bulk Delete Job Scheduler, Azure Blob Offloader (99.8% cost cut), POA Share Bloat Inspector, Plugin Trace Log cleanup, and Visual Storage Tier Breakdown with ROI simulator.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/DataverseStorageCostReducer/main/icon.png</PackageIconUrl>
@@ -35,6 +35,7 @@
 
   <ItemGroup>
     <PackageReference Include="XrmToolBoxPackage" Version="1.2025.7.71" />
+    <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.7.63" />
     <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.59" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>

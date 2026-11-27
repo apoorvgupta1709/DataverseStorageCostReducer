@@ -20,6 +20,16 @@ namespace DataverseStorageCostReducer.AppCode.Models
         public bool PurgeFailedAsyncJobs { get; set; } = false;
         public bool PurgeCanceledAsyncJobs { get; set; } = false;
 
+        // Plugin Trace Log Purge Options
+        public bool PurgePluginTraceLogs { get; set; } = false;
+        public bool PurgePluginTraceLogsExceptionsOnly { get; set; } = false; // if true, only purge success logs (mode=0) and keep exceptions
+
+        // Azure Blob Offloader Options
+        public bool OffloadToAzureBlob { get; set; } = false;
+        public string AzureStorageAccount { get; set; } = string.Empty;
+        public string AzureContainerName { get; set; } = string.Empty;
+        public string AzureSasToken { get; set; } = string.Empty;
+
         public bool DeleteOldestAuditPartitions { get; set; } = false;
         public int AuditPartitionsToRetain { get; set; } = 3;
 

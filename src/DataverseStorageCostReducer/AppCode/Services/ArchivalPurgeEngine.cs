@@ -81,6 +81,25 @@ namespace DataverseStorageCostReducer.AppCode.Services
                     PurgeAsyncJobs(config, result, progressCallback, cancelCheck);
                 }
 
+                // 4. Purge Plugin Trace Logs
+                if (config.PurgePluginTraceLogs && (cancelCheck == null || !cancelCheck()))
+                {
+                    PurgePluginTraceLogs(config, result, progressCallback, cancelCheck);
+                }
+
+                // 5. Azure Blob Offloader Script Generation
+                if (archiveDir != null && (config.OffloadToAzureBlob || !string.IsNullOrWhiteSpace(config.AzureStorageAccount)))
+                {
+                    string scriptContent = AzCopyScriptGenerator.GeneratePowerShellScript(
+                        config.AzureStorageAccount,
+                        config.AzureContainerName,
+                        config.AzureSasToken,
+                        archiveDir);
+                    string scriptPath = Path.Combine(archiveDir, "Export-DataverseToAzureBlob.ps1");
+                    File.WriteAllText(scriptPath, scriptContent, Encoding.UTF8);
+                    result.ArchivedFilePaths.Add(scriptPath);
+                }
+
                 // Calculate savings
                 result.EstimatedMonthlySavingsUsd = Math.Round((decimal)result.TotalGBFreed * 10m, 2);
             }
@@ -249,6 +268,69 @@ namespace DataverseStorageCostReducer.AppCode.Services
                 }
 
                 deleteBatch.Requests.Add(new DeleteRequest { Target = new EntityReference("asyncoperation", record.Id) });
+                if (deleteBatch.Requests.Count >= config.BatchSize)
+                {
+                    ExecuteDeleteBatch(deleteBatch, result);
+                    deleteBatch.Requests.Clear();
+                }
+            }
+
+            if (deleteBatch.Requests.Count > 0 && !config.IsDryRun)
+            {
+                ExecuteDeleteBatch(deleteBatch, result);
+            }
+        }
+
+        private void PurgePluginTraceLogs(
+            PurgeConfig config,
+            PurgeResult result,
+            Action<int, string>? progressCallback,
+            Func<bool>? cancelCheck)
+        {
+            var cutoffDate = DateTime.UtcNow.AddDays(-config.OlderThanDays);
+            string filterXml = $"<condition attribute='createdon' operator='le' value='{cutoffDate:yyyy-MM-dd}' />";
+            if (config.PurgePluginTraceLogsExceptionsOnly)
+            {
+                // purge successful executions only (no exception recorded)
+                filterXml += "<condition attribute='exceptiondetails' operator='null' />";
+            }
+
+            string query = $@"
+                <fetch top='{config.MaxRecordsToPurge}'>
+                  <entity name='plugintracelog'>
+                    <attribute name='plugintracelogid' />
+                    <attribute name='typename' />
+                    <attribute name='messageblock' />
+                    <filter type='and'>
+                      {filterXml}
+                    </filter>
+                  </entity>
+                </fetch>";
+
+            var response = _service.RetrieveMultiple(new FetchExpression(query));
+            progressCallback?.Invoke(60, $"Found {response.Entities.Count} plugin trace logs matching purge rules.");
+
+            var deleteBatch = new ExecuteMultipleRequest
+            {
+                Requests = new OrganizationRequestCollection(),
+                Settings = new ExecuteMultipleSettings { ContinueOnError = true, ReturnResponses = false }
+            };
+
+            foreach (var record in response.Entities)
+            {
+                if (cancelCheck != null && cancelCheck()) break;
+
+                result.TotalRecordsEvaluated++;
+                int msgLen = record.GetAttributeValue<string>("messageblock")?.Length ?? 1024;
+                result.TotalBytesFreed += Math.Max(2048, msgLen * 2);
+
+                if (config.IsDryRun)
+                {
+                    result.TotalRecordsPurged++;
+                    continue;
+                }
+
+                deleteBatch.Requests.Add(new DeleteRequest { Target = new EntityReference("plugintracelog", record.Id) });
                 if (deleteBatch.Requests.Count >= config.BatchSize)
                 {
                     ExecuteDeleteBatch(deleteBatch, result);

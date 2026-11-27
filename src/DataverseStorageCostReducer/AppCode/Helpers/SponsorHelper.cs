@@ -25,6 +25,8 @@ namespace DataverseStorageCostReducer.AppCode.Helpers
             }
         }
 
+        public static void OpenSponsorLink() => OpenSponsorPage();
+
         public static void ShowSponsorDialog(IWin32Window owner, string toolName)
         {
             using (var dlg = new Form())

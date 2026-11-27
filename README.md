@@ -1,6 +1,6 @@
 # 💰 Dataverse Storage & Cost Reducer (XrmToolBox Plugin)
 
-> **Cut your Microsoft Dataverse cloud bill by 20% to 60%** by auditing storage bloat, identifying top cost drivers, and safely offloading or purging legacy attachments, audit partitions, and system jobs.
+> **Cut your Microsoft Dataverse cloud bill by 20% to 60%** with a modern light-themed suite to audit storage bloat, identify Pareto 80/20 cost drivers, optimize audit policies, schedule native recurring bulk deletions, inspect POA share bloat, and offload attachments to Azure Blob Storage (99.8% cost cut).
 
 ---
 
@@ -12,116 +12,92 @@ Microsoft Dataverse database capacity is one of the most expensive enterprise st
 
 Enterprises routinely receive surprise overage invoices of **$2,000 to $20,000+ per month** due to:
 1. **Unchecked Email & Note Attachments (`activitymimeattachment`, `annotation`)**: Decades of huge PDFs, scan files, and zip attachments that no one accesses.
-2. **Audit Log Bloat (`audit`)**: Unmanaged audit partitions spanning years with millions of field modification records.
-3. **AsyncOperationBase Table Bloat (`asyncoperation`)**: Millions of succeeded or canceled workflow instances that had *"Delete completed workflow jobs"* disabled.
-4. **Pareto 80/20 Rule**: In almost every organization, **20% of the tables generate 80% of the entire storage bill**.
+2. **Audit Log & Policy Bloat (`audit`)**: Unmanaged quarterly audit partitions and high-churn tables with excessive column audit enabled.
+3. **AsyncOperationBase Table Bloat (`asyncoperation`)**: Millions of succeeded or canceled workflow instances where *"Delete completed workflow jobs"* was disabled.
+4. **POA Table Explosion (`principalobjectaccess`)**: Cascading shares and orphaned shares granted to disabled or ex-employee users.
+5. **Plugin Trace Log Accumulation (`plugintracelog`)**: Verbose log records consuming gigabytes of Database storage.
+6. **Pareto 80/20 Rule**: In almost every organization, **20% of the tables generate 80% of the entire storage bill**.
 
 ---
 
-## 🚀 Key Features
+## 🚀 Key Features in Version 1.1.0
 
-### 1. 📊 Executive Storage & Cost Dashboard
-- Real-time estimation of **Monthly Run Rate ($)** and **Annual Run Rate ($)**.
-- Category breakdown: **Database**, **File**, and **Log** tiers.
-- **Potential Monthly & Annual Savings ($)** calculator.
+### 1. 🎨 Modern Light Theme UI Redesign
+- Redesigned with clean light pastel metrics, crisp readable data tables, and modern flat controls.
+- Zero dark slate clutter—optimized for readability during enterprise architecture reviews and executive demos.
 
-### 2. 🎯 Pareto 80/20 Cost Driver Hunter
-- Automatically sorts and flags the exact tables driving 80% of your Microsoft storage invoice.
-- Interactive filter to isolate top drivers with one click.
-- Full search and sorting across record counts, total MB/GB, and percentage of overall spend.
+### 2. 📊 Storage Tier Visualizer & Interactive ROI Simulator
+- Real-time proportional distribution chart comparing **Database ($40/GB)**, **File ($10/GB)**, and **Log ($10/GB)** tiers.
+- Interactive **ROI Savings Slider (5% to 80%)**: Real-time projection of Monthly Savings ($), Annual Savings ($), and New Monthly Run Rate.
 
-### 3. 📎 Email & Note Attachment Profiler
-- Groups attachments by file extension (`.pdf`, `.zip`, `.png`, `.docx`, etc.).
-- Calculates total byte volume, counts, and monthly run-rate per file type.
-- Identifies large attachments (>1MB, >5MB, >10MB) and orphaned attachments.
+### 3. 🛡️ Table & Column Audit Policy Auditor (Stop Future Log Bloat)
+- Scans Dataverse metadata for all tables and attributes with auditing enabled (`IsAuditEnabled = true`).
+- Identifies **Critical High-Churn Noise Tables** (e.g. `plugintracelog`, `asyncoperation`, `workflowlog`) and tables with >30 audited attributes.
+- **1-Click Actions**: Disable auditing on selected tables or bulk-disable auditing on all detected noise tables.
 
-### 4. 📜 Audit Partition Manager
-- Calls native Dataverse `RetrieveAuditPartitionListRequest`.
-- Visualizes start dates, end dates, and partition sizes.
-- Supports safe **One-Click Deletion of Oldest Audit Partition** via `DeleteAuditPartitionRequest`.
+### 4. ⏰ 1-Click Native Recurring Bulk Delete Scheduler
+- Queries existing recurring bulk delete operations in Dataverse (`asyncoperation` with `operationtype = 13`).
+- **1-Click Native Provisions (Daily Recurrence)**:
+  - `+ Completed System Jobs (>30 Days)`
+  - `+ Failed Async Jobs (>60 Days)`
+  - `+ Plugin Trace Logs (>14 Days)`
+  - `+ Old Note Attachments (>365 Days)`
+- Executes natively inside Dataverse via `BulkDeleteRequest` without requiring external schedulers or Power Automate flows.
 
-### 5. ⚙️ System Job (AsyncOperation) Optimizer
-- Aggregates system jobs by operation type (Workflows, System Events, Bulk Delete) and status (Succeeded, Failed, Canceled).
-- Highlights purgeable completed workflows that are needlessly consuming database storage.
+### 5. 🔍 POA (PrincipalObjectAccess) Share Bloat Inspector
+- Audits the `principalobjectaccess` table for capacity consumption and security bloat.
+- Detects active shares held by **Disabled / Ex-Employee Users** (`systemuser.isdisabled = true`).
+- **1-Click Share Cleanup**: Safely purge orphan shares granted to disabled users via `ExecuteMultipleRequest`.
+- Table breakdown showing share distribution by entity type and risk assessment.
 
-### 6. 🛡️ Safe Archival & Purge Studio
-- **Dry Run Simulation Mode:** Test-run your purge criteria to see exactly how many records and bytes will be freed before committing any changes.
-- **Local / Azure Archival:** Automatically downloads full attachment binary payloads and saves them to disk/archive before deletion.
-- **Throttled Batch Deletion:** Deletes records in configurable batches (via `ExecuteMultipleRequest`) to prevent timeouts or service protection throttling.
+### 6. ☁️ Azure Blob Offloader & AzCopy Automation (99.8% Cost Cut)
+- Offloading Dataverse files ($10/GB/month) to Azure Blob Storage Cool/Archive (~$0.001 - $0.01/GB/month) yields **up to 99.8% cost savings**.
+- Built-in **1-Click PowerShell AzCopy Generator (`Export-DataverseToAzureBlob.ps1`)**:
+  - Automatically configures AzCopy high-speed concurrent uploads to your Azure Storage Container.
+  - Generates manifest index with checksum verification and fallback to Azure PowerShell `Az.Storage`.
 
-### 7. 📄 One-Click Reporting
-- **Executive HTML Audit Report:** Polished dark-themed report ready to present directly to IT Directors and CIOs.
-- **CSV Data Export:** Full tabular export for Excel financial analysis and compliance documentation.
+### 7. 🧹 Plugin Trace Log (`plugintracelog`) Purger
+- Direct analysis and 1-click batch purging of obsolete trace logs older than X days.
+- Filter to keep exceptions/errors while clearing routine execution traces.
 
----
+### 8. 🎯 Pareto 80/20 Cost Driver Hunter
+- Automatically flags the exact 20% of tables driving 80% of your Microsoft storage invoice.
+- Full search, filter, and sorting across record counts, total MB/GB, and percentage of overall spend.
 
-## 🏗️ Project Architecture
+### 9. 📜 Audit Partition Manager
+- Visualizes start dates, end dates, and partition sizes using native Dataverse audit APIs.
+- One-click deletion of the oldest audit partition via `DeleteAuditPartitionRequest`.
 
-```
-DataverseStorageCostReducer/
-├── DataverseStorageReducer.sln
-├── README.md
-├── docs/
-│   └── ARCHITECTURE.md
-└── src/
-    └── DataverseStorageCostReducer/
-        ├── DataverseStorageCostReducer.csproj
-        ├── PluginInfo.cs                           # XrmToolBox MEF registration
-        ├── Properties/
-        │   └── AssemblyInfo.cs
-        ├── AppCode/
-        │   ├── Models/
-        │   │   ├── StorageCategory.cs              # Storage tier enums
-        │   │   ├── TableStorageItem.cs             # Table metrics & Pareto flags
-        │   │   ├── AttachmentItem.cs               # File & attachment model
-        │   │   ├── AuditLogSummary.cs              # Audit partitions model
-        │   │   ├── AsyncJobSummary.cs              # System jobs bloat model
-        │   │   ├── CostAnalysisResult.cs           # Audit aggregate result
-        │   │   └── PurgeConfig.cs & PurgeResult.cs # Purge configuration & outputs
-        │   ├── Helpers/
-        │   │   ├── CostCalculator.cs               # 80/20 Pareto & pricing engine
-        │   │   └── CsvExporter.cs                  # Executive HTML & CSV reports
-        │   └── Services/
-        │       ├── DataverseMetadataService.cs     # Metadata queries
-        │       ├── AttachmentAnalyzer.cs           # Attachment distribution engine
-        │       ├── AuditLogAnalyzer.cs             # Audit partition manager
-        │       ├── AsyncJobAnalyzer.cs             # AsyncOperationBase analyzer
-        │       ├── ArchivalPurgeEngine.cs          # Archiving & safe batch purge
-        │       └── StorageAnalysisEngine.cs        # Orchestration engine
-        └── UI/
-            ├── StorageReducerControl.cs            # Main WinForms plugin controller
-            └── StorageReducerControl.Designer.cs   # Modern UI layout
-```
+### 10. 📄 Executive HTML & CSV Reporting
+- Professional HTML executive report ready to present directly to CIOs and Finance Directors.
+- Full CSV export for Excel financial analysis and compliance records.
 
 ---
 
-## 🛠️ How to Build and Deploy to XrmToolBox
+## 🛠️ Installation
 
-### Prerequisites
-* Windows 10/11
-* .NET Framework 4.8 Developer Pack or .NET SDK
-* Visual Studio 2019/2022 or `msbuild` / `dotnet build`
-* [XrmToolBox](https://www.xrmtoolbox.com/) installed
+### Option 1: XrmToolBox Tool Library (Recommended)
+1. Launch **XrmToolBox**.
+2. Go to **Tools** > **Tool Library**.
+3. Search for `Dataverse Storage & Cost Reducer`.
+4. Click **Install**.
 
-### Build Steps
-1. Clone or open the folder `DataverseStorageCostReducer`.
-2. Open `DataverseStorageReducer.sln` in Visual Studio (or run `dotnet build -c Release`).
-3. Build the solution. The output DLL `DataverseStorageCostReducer.dll` will be generated in `bin\Release\`.
-4. Copy the compiled assembly and dependencies into your XrmToolBox `Plugins` folder:
-   ```
-   %AppData%\MscrmTools\XrmToolBox\Plugins\
-   ```
-5. Launch XrmToolBox, connect to your Dataverse environment, and search for **"Dataverse Storage & Cost Reducer"**.
+### Option 2: Manual Installation
+1. Download the latest `DataverseStorageCostReducer.dll` from the [Releases](https://github.com/apoorvgupta1709/DataverseStorageCostReducer/releases) page.
+2. Copy the DLL into your XrmToolBox `Plugins` folder:
+   - `%APPDATA%\MscrmTools\XrmToolBox\Plugins\`
+3. Restart XrmToolBox.
 
 ---
 
-## 💼 Enterprise ROI & Business Case
+## 🤝 Contributing & Sponsorship
 
-| Metric | Typical Enterprise Environment | Estimated Savings |
-|---|---|---|
-| Current Storage Usage | 150 GB Database ($6,000/mo) | — |
-| Unmanaged System Jobs | 35 GB of succeeded workflows | **Save $1,400 / month** |
-| Legacy Attachments (>3 yrs old) | 50 GB archived to Blob/disk | **Save $500 / month** |
-| Old Audit Partitions | 20 GB of expired audit logs | **Save $200 / month** |
-| **Total Monthly Savings** | — | **$2,100 / month ($25,200 / year)** |
-| **Tool Investment** | $299 – $499 one-time Pro license | **1-day ROI for IT Director** |
+If this tool helped your organization identify storage bloat and reduce thousands of dollars in cloud licensing fees, please consider supporting continued open-source development:
+
+* **GitHub Sponsors**: [https://github.com/sponsors/apoorvgupta1709](https://github.com/sponsors/apoorvgupta1709)
+
+---
+
+## 📄 License
+This project is licensed under the [MIT License](LICENSE).
+Author: **Apoorv Gupta**
