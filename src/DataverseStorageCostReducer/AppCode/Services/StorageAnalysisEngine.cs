@@ -111,29 +111,108 @@ namespace DataverseStorageCostReducer.AppCode.Services
             Action<int, string>? progressCallback,
             Func<bool>? cancelCheck)
         {
-            // Focus on high-frequency tables first
+            // Focus on high-frequency and business-critical tables
             var priorityNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "asyncoperation", "audit", "activitymimeattachment", "annotation",
                 "email", "account", "contact", "incident", "opportunity",
-                "lead", "task", "appointment", "phonecall", "activitypointer"
+                "lead", "task", "appointment", "phonecall", "activitypointer",
+                "plugintracelog", "principalobjectaccess", "workflowlog"
             };
 
             var targets = tables.Where(t => priorityNames.Contains(t.LogicalName) || t.IsCustomEntity).ToList();
-            int index = 0;
+            var tableMap = targets.ToDictionary(t => t.LogicalName, StringComparer.OrdinalIgnoreCase);
 
-            foreach (var t in targets)
+            progressCallback?.Invoke(20, "Fetching instant Dataverse server-side record snapshot...");
+
+            // 1. Instant snapshot via native RetrieveTotalRecordCountRequest (1-2 single server calls)
+            var pendingLiveQuery = new List<TableStorageItem>();
+            try
             {
-                if (cancelCheck != null && cancelCheck()) break;
-                index++;
+                var allNames = targets.Select(t => t.LogicalName).ToList();
+                for (int i = 0; i < allNames.Count; i += 150)
+                {
+                    if (cancelCheck != null && cancelCheck()) return;
+                    var chunk = allNames.Skip(i).Take(150).ToArray();
+                    var req = new Microsoft.Crm.Sdk.Messages.RetrieveTotalRecordCountRequest
+                    {
+                        EntityNames = chunk
+                    };
+
+                    var resp = (Microsoft.Crm.Sdk.Messages.RetrieveTotalRecordCountResponse)_service.Execute(req);
+                    if (resp.EntityRecordCountCollection != null)
+                    {
+                        foreach (var kvp in resp.EntityRecordCountCollection)
+                        {
+                            if (tableMap.TryGetValue(kvp.Key, out var item))
+                            {
+                                if (kvp.Value >= 0)
+                                {
+                                    item.RecordCount = kvp.Value;
+                                }
+                                else
+                                {
+                                    // -1 indicates entity snapshot not yet indexed by server -> requires live count
+                                    pendingLiveQuery.Add(item);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback to parallel live queries if snapshot request is unavailable
+                pendingLiveQuery.AddRange(targets);
+            }
+
+            // Always ensure high-frequency and priority tables get exact live aggregate precision
+            foreach (var p in targets.Where(t => priorityNames.Contains(t.LogicalName)))
+            {
+                if (!pendingLiveQuery.Contains(p))
+                {
+                    pendingLiveQuery.Add(p);
+                }
+            }
+
+            // If snapshot returned 0 for any custom table, queue for live verification
+            foreach (var t in targets.Where(t => t.RecordCount == 0 && !pendingLiveQuery.Contains(t)))
+            {
+                pendingLiveQuery.Add(t);
+            }
+
+            if (pendingLiveQuery.Count == 0)
+            {
+                progressCallback?.Invoke(55, $"Instant snapshot completed for {targets.Count} tables.");
+                return;
+            }
+
+            // 2. High-speed multi-threaded parallel execution (MaxDegreeOfParallelism = 8)
+            int totalPending = pendingLiveQuery.Count;
+            int processed = 0;
+
+            progressCallback?.Invoke(28, $"Running high-speed parallel count for {totalPending} tables...");
+
+            var parallelOptions = new System.Threading.Tasks.ParallelOptions
+            {
+                MaxDegreeOfParallelism = 8
+            };
+
+            System.Threading.Tasks.Parallel.ForEach(pendingLiveQuery, parallelOptions, (t, state) =>
+            {
+                if (cancelCheck != null && cancelCheck())
+                {
+                    state.Stop();
+                    return;
+                }
 
                 try
                 {
-                    // Use FetchXML aggregate count
+                    string idAttr = !string.IsNullOrEmpty(t.PrimaryIdAttribute) ? t.PrimaryIdAttribute : $"{t.LogicalName}id";
                     string fetch = $@"
                         <fetch aggregate='true'>
                           <entity name='{t.LogicalName}'>
-                            <attribute name='{t.PrimaryIdAttribute}' aggregate='count' alias='total' />
+                            <attribute name='{idAttr}' aggregate='count' alias='total' />
                           </entity>
                         </fetch>";
 
@@ -146,16 +225,26 @@ namespace DataverseStorageCostReducer.AppCode.Services
                 }
                 catch
                 {
-                    // Some system entities do not support aggregate count; fallback to standard query
-                    t.RecordCount = 100;
+                    // Fallback to top-1 existence check if aggregate is not supported for this entity
+                    try
+                    {
+                        var quickQ = new QueryExpression(t.LogicalName) { TopCount = 1 };
+                        var quickRes = _service.RetrieveMultiple(quickQ);
+                        t.RecordCount = quickRes.Entities.Count;
+                    }
+                    catch
+                    {
+                        t.RecordCount = 0;
+                    }
                 }
 
-                if (index % 5 == 0)
+                int current = System.Threading.Interlocked.Increment(ref processed);
+                if (current % 10 == 0 || current == totalPending)
                 {
-                    int pct = 25 + (index * 30 / Math.Max(1, targets.Count));
-                    progressCallback?.Invoke(pct, $"Counting rows for {t.DisplayName} ({index}/{targets.Count})...");
+                    int pct = 28 + (int)((current / (double)totalPending) * 30);
+                    progressCallback?.Invoke(pct, $"Precision count: {t.DisplayName} ({current}/{totalPending})...");
                 }
-            }
+            });
         }
     }
 }
