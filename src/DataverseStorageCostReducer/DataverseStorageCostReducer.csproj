@@ -14,7 +14,7 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>DataverseStorageCostReducer</PackageId>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <Title>Dataverse Storage &amp; Cost Reducer</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>

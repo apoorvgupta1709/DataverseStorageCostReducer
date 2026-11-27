@@ -25,6 +25,7 @@ namespace DataverseStorageCostReducer.UI
             this.toolStripSeparator2 = new System.Windows.Forms.ToolStripSeparator();
             this.btnPurgeWizard = new System.Windows.Forms.ToolStripButton();
             this.btnCancel = new System.Windows.Forms.ToolStripButton();
+            this.btnLinkedIn = new System.Windows.Forms.ToolStripButton();
             this.btnSponsor = new System.Windows.Forms.ToolStripButton();
             this.pnlCards = new System.Windows.Forms.Panel();
             this.pnlCardStorage = new System.Windows.Forms.Panel();
@@ -167,6 +168,7 @@ namespace DataverseStorageCostReducer.UI
             this.toolStripSeparator2,
             this.btnPurgeWizard,
             this.btnCancel,
+            this.btnLinkedIn,
             this.btnSponsor});
             this.toolStrip1.Location = new System.Drawing.Point(0, 0);
             this.toolStrip1.Name = "toolStrip1";
@@ -227,6 +229,17 @@ namespace DataverseStorageCostReducer.UI
             this.btnCancel.Size = new System.Drawing.Size(66, 28);
             this.btnCancel.Text = "⏹ Cancel";
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
+            // 
+            // btnLinkedIn
+            // 
+            this.btnLinkedIn.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
+            this.btnLinkedIn.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnLinkedIn.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(10)))), ((int)(((byte)(102)))), ((int)(((byte)(194)))));
+            this.btnLinkedIn.Name = "btnLinkedIn";
+            this.btnLinkedIn.Size = new System.Drawing.Size(100, 28);
+            this.btnLinkedIn.Text = "🔗 LinkedIn";
+            this.btnLinkedIn.ToolTipText = "Connect with Apoorv Gupta on LinkedIn (https://www.linkedin.com/in/apoorv-gupta-298825185/)";
+            this.btnLinkedIn.Click += new System.EventHandler(this.btnLinkedIn_Click);
             // 
             // btnSponsor
             // 
@@ -1429,6 +1442,7 @@ namespace DataverseStorageCostReducer.UI
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator2;
         private System.Windows.Forms.ToolStripButton btnPurgeWizard;
         private System.Windows.Forms.ToolStripButton btnCancel;
+        private System.Windows.Forms.ToolStripButton btnLinkedIn;
         private System.Windows.Forms.ToolStripButton btnSponsor;
         private System.Windows.Forms.Panel pnlCards;
         private System.Windows.Forms.Panel pnlCardSavings;
